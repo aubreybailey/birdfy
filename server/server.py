@@ -19,6 +19,7 @@ Env:
   NTFY_URL / NTFY_TOPIC / NTFY_TOKEN               (optional; enables push)
   WATCH_INTERVAL   seconds between new-event scans (default 4)
   DEMO_BIRD_URL    bird-ID endpoint                (default https://object-detect-bird-demo.netvue.co/demo/bird)
+  RETENTION_DAYS   delete day folders older than   (default 14; 0 keeps forever)
 """
 import hashlib
 import json
@@ -29,7 +30,7 @@ import subprocess
 import threading
 import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -49,6 +50,10 @@ DEMO_BIRD_URL = os.environ.get(
 WEB_DIR = os.environ.get(
     "WEB_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 )
+# Clips are bulky and the feeder uploads all day, so old days are dropped
+# automatically. 0 disables pruning entirely.
+RETENTION_DAYS = int(os.environ.get("RETENTION_DAYS", "14"))
+PRUNE_INTERVAL = 6 * 3600
 
 STATIC_TYPES = {".html": "text/html", ".js": "application/javascript", ".css": "text/css"}
 # No slashes in the name, so this cannot escape WEB_DIR.
@@ -410,6 +415,49 @@ def watcher():
         time.sleep(WATCH_INTERVAL)
 
 
+# ----- retention -----
+
+def prune_once():
+    """Drop day folders older than the retention window, data and cache alike.
+
+    Day folders are named YYYY-MM-DD in local time, which sorts
+    chronologically as a string, so the cutoff is a plain comparison. The
+    cutoff day itself is kept, so RETENTION_DAYS=14 leaves today plus the
+    previous fourteen days on disk.
+    """
+    if RETENTION_DAYS <= 0:
+        return
+    cutoff = (datetime.now().astimezone()
+              - timedelta(days=RETENTION_DAYS)).strftime("%Y-%m-%d")
+    for parent in (CAPTURE_DIR, CACHE_DIR):
+        try:
+            names = os.listdir(parent)
+        except OSError:
+            continue
+        for name in names:
+            # Only YYYY-MM-DD directories are touched, so nothing else living
+            # in the data or cache directory can be caught by this.
+            if not re.fullmatch(DATE_RE, name) or name >= cutoff:
+                continue
+            path = os.path.join(parent, name)
+            if not os.path.isdir(path):
+                continue
+            try:
+                shutil.rmtree(path)
+                print(f"pruned {path}", flush=True)
+            except OSError as e:
+                print("prune failed:", path, e, flush=True)
+
+
+def pruner():
+    while True:
+        try:
+            prune_once()
+        except Exception as e:
+            print("pruner error:", e, flush=True)
+        time.sleep(PRUNE_INTERVAL)
+
+
 # ----- browse HTTP handler -----
 
 class BrowseHandler(BaseHTTPRequestHandler):
@@ -533,6 +581,7 @@ if __name__ == "__main__":
     os.makedirs(CACHE_DIR, exist_ok=True)
 
     threading.Thread(target=watcher, daemon=True).start()
+    threading.Thread(target=pruner, daemon=True).start()
 
     capture = ThreadingHTTPServer(("0.0.0.0", CAPTURE_PORT), CaptureHandler)
     threading.Thread(target=capture.serve_forever, daemon=True).start()
@@ -540,6 +589,8 @@ if __name__ == "__main__":
     print(f"birdfy capture=:{CAPTURE_PORT}  browse=:{BROWSE_PORT}  "
           f"data={CAPTURE_DIR}  cache={CACHE_DIR}  "
           f"ntfy={'on' if NTFY_URL and NTFY_TOPIC else 'off'}  "
-          f"identify=demo", flush=True)
+          f"identify=demo  "
+          f"retention={str(RETENTION_DAYS) + 'd' if RETENTION_DAYS > 0 else 'off'}",
+          flush=True)
 
     ThreadingHTTPServer(("0.0.0.0", BROWSE_PORT), BrowseHandler).serve_forever()

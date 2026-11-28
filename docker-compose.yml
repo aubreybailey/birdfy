@@ -14,6 +14,7 @@ services:
       BROWSE_PORT: "8086"
       MAX_BODY_MB: "50"
       WATCH_INTERVAL: "4"             # seconds between new-event scans
+      RETENTION_DAYS: "14"            # delete day folders older than this; 0 keeps forever
 
       # Push notifications. Off unless both URL and topic are set.
       # ntfy is a separate service, not part of this stack.
