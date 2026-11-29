@@ -96,6 +96,11 @@ firmware, so capturing its uploads means intercepting them on your router. Those
 scripts and their setup live in **[`router/README.md`](router/README.md)**; none
 of it is part of the container.
 
+The server itself runs on the Kubernetes cluster as well as the NAS;
+**[`docs/cluster-migration.md`](docs/cluster-migration.md)** covers what is
+deployed where, and the router change still needed to send the feeder's uploads
+to the cluster.
+
 ## Key findings
 
 - The feeder firmware (`*.vicohome.io`) and the app (`*.nvts.co`) use
