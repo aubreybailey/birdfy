@@ -33,7 +33,7 @@ main{padding:max(.8rem,env(safe-area-inset-left)) max(.9rem,env(safe-area-inset-
   background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
   overflow:hidden; cursor:pointer; display:flex; flex-direction:column;
 }
-.card img{width:100%; aspect-ratio:16/10; object-fit:cover; background:var(--surface2); display:block}
+.card img{width:100%; aspect-ratio:16/9; object-fit:cover; background:var(--surface2); display:block}
 .card .cap{padding:.45rem .6rem; font-size:.78rem; display:flex; justify-content:space-between; gap:.4rem}
 .card .cap .sp{color:var(--accent2); font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .card .cap .tm{color:var(--muted); white-space:nowrap}
@@ -58,3 +58,12 @@ form textarea{resize:vertical}
 .muted{color:var(--muted)}
 .small{font-size:.78rem}
 .empty{color:var(--muted); text-align:center; padding:2.5rem 1rem}
+
+/* Phone-first above; this is for a real screen. The feeder records
+   2304x1296, so that is the widest the content can be without upscaling
+   past the source. Thumbnails are 640x360 and only ever scale down. */
+@media (min-width:760px){
+  .view{max-width:2304px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  #detailBody video, #detailBody img.hero{max-width:2304px; margin:0 auto}
+}

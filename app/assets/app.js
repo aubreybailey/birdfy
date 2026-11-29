@@ -178,6 +178,10 @@ $("#settingsForm").onsubmit = e => {
 
 // ---- watch toggle (native ntfy service) ----
 function syncWatchBtn() {
+  // Background watch is an Android foreground service reached over the WebView
+  // bridge. In a browser there is no bridge, so the control can never do
+  // anything but explain itself -- hide it rather than show a dead toggle.
+  if (!hasNative) { $("#watchBtn").hidden = true; return; }
   const on = hasNative && (() => { try { return Android.isWatching(); } catch (e) { return false; } })();
   const b = $("#watchBtn");
   b.textContent = "Watch: " + (on ? "on" : "off");
