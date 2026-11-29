@@ -23,7 +23,7 @@ To get the feeder uploading here in the first place, see
 | **Server** | `server/` | Combined capture + browse + species ID in one container |
 | **App** | `app/` | Android viewer — event gallery, video playback, ntfy push, species button |
 | **Router** | `router/` | OpenWRT scripts for DNS redirect + TLS termination |
-| **Docs** | `docs/` | Research notes, design docs, handoffs |
+| **Docs** | `docs/` | Feeder protocol reference and the species endpoint |
 
 ## Architecture
 
@@ -61,10 +61,6 @@ One Python process, two ports, stdlib only (+ ffmpeg for MP4 remux):
 `POST /api/identify/<date>/<event_id>` sends the event thumbnail to a public
 bird-ID endpoint (no auth, no account) and returns the species. Results are
 cached in `species.json` and shown in the gallery.
-
-There's also a paid recognition path (`server/nvts_client.py`) that uses your
-Birdfy subscription for higher-quality results. It is a standalone module the
-server does not call; see `docs/PROTOCOL.md` for its endpoints and auth.
 
 ### Environment
 
@@ -111,9 +107,6 @@ of it is part of the container.
 | File | Topic |
 |------|-------|
 | `docs/ondemand-species-endpoint.md` | Free demo bird-ID endpoint (verified) |
-| `docs/nvts-auth-derivation.md` | nvts HMAC-SHA256 auth scheme |
-| `docs/recognition-paid-pipeline.md` | Paid recognition pipeline |
-| `docs/birdfy-dev-menu.md` | Hidden developer menu in the official app |
 | `router/README.md` | Router interception setup and live-stream blocking |
 | `docs/PROTOCOL.md` | Endpoints, authentication, and stream formats |
 

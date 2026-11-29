@@ -49,7 +49,7 @@ POST /api/identify/<date>/<event_id>
 ```
 `index_day` sets `event["species"]` from that local cache. Only one image leaves,
 only when the user taps Identify. No credentials, no account, no HMAC. This
-**supersedes** the login/HMAC/CDN-upload approach in `nvts-auth-derivation.md`,
+**supersedes** the account login / HMAC / CDN-upload approach,
 which is kept for reference and for the richer `/photoRecognition` API.
 
 Try `/demo/bird2` too — likely a newer/better model variant; compare results.
