@@ -1,4 +1,12 @@
 #!/bin/sh
+#
+# SUPERSEDED -- this targets OpenWRT, not the router that is running now.
+# The live configuration is the per-device `iot` block in
+# ~/code/nixos-router (hosts/router/settings/household.nix). On that box
+# dnsmasq is not running at all (AdGuard Home serves DNS), there is no
+# /etc/init.d, and the firewall is nftables -- so this would write a config
+# nothing reads and only fail at the restart, which looks like it half worked.
+# Kept as the record of how the interception was first worked out.
 # block-remote-live.sh — stop the Birdfy feeder serving its live video to nvts/Agora
 # on remote demand. Runs ON the OpenWRT router (fw3). Matches the feeder by MAC so
 # it survives DHCP IP changes. The local S3 capture (feeder -> router nginx) is
@@ -16,6 +24,13 @@
 #   ssh root@<router> 'FEEDER_MAC=aa:bb:cc:dd:ee:ff MODE=full sh -s' < block-remote-live.sh
 # Find it on the router with: cat /tmp/dhcp.leases
 set -e
+
+# Refuse on NixOS rather than half-apply. Harmless on a real OpenWRT router.
+if [ -e /etc/NIXOS ]; then
+  echo "$0: this is a NixOS host; these OpenWRT scripts do not apply." >&2
+  echo "Use the iot block in ~/code/nixos-router instead." >&2
+  exit 1
+fi
 FEEDER_MAC="${FEEDER_MAC:?set FEEDER_MAC to your feeder's MAC (see /tmp/dhcp.leases)}"
 MODE="${MODE:-stream}"
 
