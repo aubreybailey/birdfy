@@ -22,16 +22,16 @@ To get the feeder uploading here in the first place, see
 |-----------|------|-------------|
 | **Server** | `server/` | Combined capture + browse + species ID in one container |
 | **App** | `app/` | Android viewer — event gallery, video playback, ntfy push, species button |
-| **Router** | `router/` | OpenWRT scripts for DNS redirect + TLS termination |
+| **Router** | `router/` | Superseded. The live config is `~/code/nixos-router` |
 | **Docs** | `docs/` | Research notes, design docs, handoffs |
 
 ## Architecture
 
 ```
-                  DNS (iptables DNAT)         TLS termination (nginx)
+                  DNS (nftables DNAT)         TLS termination (nginx)
   ┌──────────┐  ──────────────────►  ┌──────────┐  ────────────►  ┌──────────────┐
   │  Birdfy  │     S3 PUT (443)      │  Router  │    HTTP PUT     │              │
-  │  Feeder  │  ──────────────────►  │ (OpenWRT)│  ────────────►  │   birdfy     │
+  │  Feeder  │  ──────────────────►  │ (NixOS)  │  ────────────►  │   birdfy     │
   └──────────┘                       └──────────┘                 │   :8085      │
                                                                   │   capture    │
   ┌──────────┐      browse API / identify                         │              │
@@ -92,9 +92,18 @@ See `app/` for source.
 ## Getting the feeder to upload here
 
 The server is standalone — but the feeder's cloud endpoints are baked into its
-firmware, so capturing its uploads means intercepting them on your router. Those
-scripts and their setup live in **[`router/README.md`](router/README.md)**; none
-of it is part of the container.
+firmware, so capturing its uploads means intercepting them on your router. None
+of that ships in the container.
+
+The live configuration is **`~/code/nixos-router`**: the per-device `iot` block
+in `hosts/router/settings/household.nix`, documented in that repo's
+`docs/birdfy-capture.md` and `docs/iot.md`. Read that, not `router/`.
+
+`router/` holds the original OpenWRT implementation — `iptables` DNAT, a
+`/tmp/dnsmasq.d` override and an nginx vhost. It is kept because it is where the
+three mechanisms were first worked out and the write-up explains *why* each one
+is needed, which the NixOS version assumes. It no longer matches the running
+router and is not instructions.
 
 The server itself runs on the Kubernetes cluster as well as the NAS;
 **[`docs/cluster-migration.md`](docs/cluster-migration.md)** covers what is

@@ -1,4 +1,14 @@
-# Router setup (OpenWRT)
+# Router setup (OpenWRT) — superseded
+
+> **This is history, not instructions.** The router was rebuilt as NixOS and is
+> now configured from `~/code/nixos-router` (the `iot` block in
+> `hosts/router/settings/household.nix`; see that repo's `docs/birdfy-capture.md`).
+> Nothing below runs on the current router: `uci`, fw3, `iptables` DNAT and
+> `/tmp/dnsmasq.d` are all gone, replaced by nftables and AdGuard Home.
+>
+> Kept because this is where the three mechanisms were worked out, and it
+> explains why each is needed — which the declarative version assumes.
+
 
 **The server does not need any of this.** `docker compose up -d` gives you a
 working capture + browse service, and the viewer app talks to it directly.
