@@ -28,14 +28,15 @@ const el = (tag, props = {}, kids = []) => {
   for (const k of [].concat(kids)) n.append(k);
   return n;
 };
+const DEFAULT_CAPTURE_URL = "https://birdfy.k8s.dnavinci.com";
 const captureBase = () => {
   const o = store.get("captureUrl", "").trim().replace(/\/$/, "");
   if (o) return o;
   // Served from the sidecar in a desktop/phone browser: use same origin, so the
-  // same PWA works everywhere with no configuration. (The Android APK runs from
-  // file:// and must set the URL in Settings.)
+  // same PWA works everywhere with no configuration. The Android APK runs from
+  // file://, so it falls back to the cluster copy unless Settings overrides it.
   if (location.protocol === "http:" || location.protocol === "https:") return location.origin;
-  return "";
+  return DEFAULT_CAPTURE_URL;
 };
 const mediaUrl = (date, file) => `${captureBase()}/api/media/${date}/${encodeURIComponent(file)}`;
 
