@@ -12,6 +12,12 @@ const store = {
   }
 };
 const hasNative = !!window.Android;
+
+// The native shell appends ?tv=1 when the device reports itself a television.
+// A TV has no pointer and many sets overscan, so the UI switches to visible
+// D-pad focus, 10-foot type and edge-safe padding.
+const IS_TV = new URLSearchParams(location.search).has("tv");
+if (IS_TV) document.documentElement.classList.add("tv");
 function toast(m) { try { if (window.Android) Android.toast(m); else console.log(m); } catch (e) {} }
 
 // species cache keyed by event id, so the gallery can show known IDs
@@ -41,9 +47,20 @@ const captureBase = () => {
 const mediaUrl = (date, file) => `${captureBase()}/api/media/${date}/${encodeURIComponent(file)}`;
 
 // ---- view switching ----
+let currentView = "gallery";
 function show(view) {
+  currentView = view;
   for (const v of ["gallery", "detail", "settings"]) $("#" + v).hidden = (v !== view);
 }
+
+// The remote's Back key. MainActivity asks here first and only leaves the app
+// when this returns false, so Back walks detail -> gallery instead of quitting.
+window.goBack = function () {
+  if (currentView === "gallery") return false;
+  show("gallery");
+  loadGallery();
+  return true;
+};
 document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => { show("gallery"); loadGallery(); });
 $("#settingsBtn").onclick = () => show("settings");
 $("#refreshBtn").onclick = () => loadGallery();
@@ -69,6 +86,9 @@ async function loadGallery() {
       days.append(el("div", { className: "day" }, [el("h2", { textContent: prettyDay(date) }), grid]));
     }
     if (!days.children.length) days.append(el("div", { className: "empty", textContent: "No events yet." }));
+    // Give the remote a starting point: with nothing focused, the first D-pad
+    // press has nowhere to go from.
+    if (IS_TV) { const first = days.querySelector(".card"); if (first) first.focus(); }
   } catch (e) {
     status.textContent = "Can't reach the capture server. Check the URL and that you're on the LAN.";
   }
@@ -84,8 +104,18 @@ function eventCard(date, ev) {
     el("span", { className: "sp", textContent: sp || "—" }),
     el("span", { className: "tm", textContent: hhmm(ev.time) })
   ]);
-  const card = el("div", { className: "card" }, [img, cap]);
-  card.onclick = () => openDetail(date, ev);
+  const card = el("div", { className: "card", tabIndex: 0 }, [img, cap]);
+  card.setAttribute("role", "button");
+  const open = () => openDetail(date, ev);
+  card.onclick = open;
+  // A TV remote has no pointer, so a click handler alone makes the card
+  // unreachable: it needs to take D-pad focus and fire on the centre key.
+  // Some devices deliver that as keyCode 23 rather than Enter.
+  card.onkeydown = e => {
+    if (e.key === "Enter" || e.keyCode === 13 || e.keyCode === 23) { e.preventDefault(); open(); }
+  };
+  // Keep the focused card on screen as focus walks the grid.
+  card.onfocus = () => card.scrollIntoView({ block: "nearest" });
   return card;
 }
 

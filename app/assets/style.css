@@ -67,3 +67,34 @@ form textarea{resize:vertical}
   .grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
   #detailBody video, #detailBody img.hero{max-width:2304px; margin:0 auto}
 }
+
+/* ---- Android TV -----------------------------------------------------------
+   The native shell adds .tv to <html> when the device reports
+   UI_MODE_TYPE_TELEVISION. Three things change, all of them forced by the
+   hardware rather than taste: a TV has no pointer, so whatever holds focus has
+   to be obvious from across the room; rem units scale off the root, so the
+   root is what grows for 10-foot reading; and many sets still overscan, so
+   content keeps clear of the panel edge. */
+
+/* Pointer users get no ring, keyboard users do -- this is the browser case. */
+.card:focus-visible, .chip:focus-visible, .back:focus-visible,
+button:focus-visible, input:focus-visible{
+  outline:3px solid var(--accent); outline-offset:2px;
+}
+/* On a TV every focus is a D-pad focus, and :focus-visible is not reliably set
+   for remote input, so style plain :focus and make it unmissable. */
+.tv .card:focus, .tv .chip:focus, .tv .back:focus,
+.tv button:focus, .tv input:focus{
+  outline:4px solid var(--accent); outline-offset:3px;
+}
+.tv .card{transition:transform .12s ease}
+.tv .card:focus{transform:scale(1.04); border-color:var(--accent)}
+
+html.tv{font-size:20px}
+.tv body{padding-bottom:0}
+.tv header{padding:3vh 5vw 1.5vh}
+.tv main{padding:2vh 5vw 5vh}
+.tv .view{max-width:none}
+.tv .grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:1rem}
+.tv .card .cap{font-size:.9rem}
+.tv .chip{font-size:.85rem; padding:.45rem .9rem}

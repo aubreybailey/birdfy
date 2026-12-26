@@ -1,13 +1,16 @@
 package com.birdfy.viewer;
 
 import android.app.Activity;
+import android.app.UiModeManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -41,7 +44,8 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Android");
         setContentView(web);
 
-        web.loadUrl("file:///android_asset/index.html");
+        // ?tv=1 lets the web UI lay itself out for a remote; see IS_TV in app.js.
+        web.loadUrl("file:///android_asset/index.html" + (isTelevision() ? "?tv=1" : ""));
 
         if (Build.VERSION.SDK_INT >= 33) requestNotifPermission();
     }
@@ -54,6 +58,30 @@ public class MainActivity extends Activity {
             final String e = ev.replace("'", "");
             web.post(() -> web.evaluateJavascript("window.openEvent && window.openEvent('" + e + "')", null));
         }
+    }
+
+    /** True on Android TV, where there is no touchscreen and focus must be visible. */
+    private boolean isTelevision() {
+        try {
+            UiModeManager um = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
+            if (um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) return true;
+        } catch (Throwable ignored) {}
+        return getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+    }
+
+    /**
+     * The remote's Back key. The web UI owns the view stack, so ask it first and
+     * only exit when it is already showing the gallery. Without this, Back from
+     * an event quits the app outright, which on a TV feels like a crash.
+     */
+    @Override
+    public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("window.goBack ? window.goBack() : false", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String handled) {
+                if (!"true".equals(handled)) MainActivity.super.onBackPressed();
+            }
+        });
     }
 
     private void requestNotifPermission() {

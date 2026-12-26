@@ -21,7 +21,7 @@ To get the feeder uploading here in the first place, see
 | Component | Path | What it does |
 |-----------|------|-------------|
 | **Server** | `server/` | Combined capture + browse + species ID in one container |
-| **App** | `app/` | Android viewer — event gallery, video playback, ntfy push, species button |
+| **App** | `app/` | Android viewer (phone + TV) — event gallery, video playback, ntfy push, species button |
 | **Router** | `router/` | Superseded. The live config is `~/code/nixos-router` |
 | **Docs** | `docs/` | Research notes, design docs, handoffs |
 
@@ -86,6 +86,23 @@ server does not call; see `docs/PROTOCOL.md` for its endpoints and auth.
 
 Android viewer built without Gradle (WebView + Java, `javac` → `d8` → `aapt2`
 → `apksigner`). Auto-updates via Obtainium from GitHub releases.
+
+### Android TV
+
+The same APK installs on phones and on Android TV — there is no separate TV
+package or file format. What makes it a TV app is four manifest declarations:
+`leanback` declared but **not** required (so one APK serves both),
+`android.hardware.touchscreen` explicitly optional (a TV has none, and without
+this it counts as an incompatible device), `LEANBACK_LAUNCHER` on the launcher
+activity (or it has no icon in the TV launcher), and a 320×180 banner at
+`app/res/drawable-xhdpi/banner.png`. The banner is a *resource*, so `build.sh`
+compiles `res/` with `aapt2 compile` before linking; `-A` carries assets only.
+
+On a television the native shell loads the viewer with `?tv=1` and the UI
+switches to D-pad focus, 10-foot type and overscan-safe padding. That part is
+not cosmetic: a remote has no pointer, so the event cards are focusable and
+respond to the centre key rather than being click-only, which would otherwise
+leave the gallery unreachable.
 
 See `app/` for source.
 

@@ -6,6 +6,14 @@
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
+    <!-- Android TV. One APK serves phone and TV, so leanback is declared but not
+         required; the TV launcher additionally needs the LEANBACK_LAUNCHER
+         category and android:banner, both below. -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <!-- A television has no touchscreen. Without this it is treated as an
+         incompatible device and the app is filtered out. -->
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -16,6 +24,7 @@
 
     <application
         android:label="Birdfy Viewer"
+        android:banner="@drawable/banner"
         android:usesCleartextTraffic="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
@@ -26,6 +35,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <!-- Without this the app has no icon in the Android TV launcher. -->
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
 

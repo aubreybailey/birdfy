@@ -33,8 +33,12 @@ d8 --min-api 26 --lib "$SDK" --output "$OUT/dex" $(find "$OUT/classes" -name '*.
 # assets/ mirrors server/web/, which the server serves at :8086 and is canonical.
 cp ../server/web/index.html ../server/web/app.js ../server/web/style.css assets/
 
+# The TV banner is a *resource*, not an asset: -A carries assets only, so res/
+# has to be compiled before it can be linked in.
+aapt2 compile --dir res -o "$OUT/res.zip"
+
 aapt2 link -o "$OUT/unsigned.apk" -I "$SDK" --manifest AndroidManifest.xml \
-    -A assets \
+    -A assets "$OUT/res.zip" \
     --version-code "${VERSION_CODE:-1}" --version-name "${VERSION_NAME:-dev}" --replace-version
 (cd "$OUT/dex" && aapt add ../unsigned.apk classes.dex >/dev/null)
 
