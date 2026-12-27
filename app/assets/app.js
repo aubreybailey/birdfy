@@ -146,10 +146,24 @@ function openDetail(date, ev) {
   const videoUrl = `${base}/api/event/${date}/${encodeURIComponent(ev.event_id)}/video.mp4`;
   const video = el("video", { controls: true, playsInline: true, preload: "metadata", hidden: true });
   video.poster = poster;
+  // WebView's own control bar is not reachable by D-pad, so on a remote the
+  // centre key has to drive playback directly.
+  video.tabIndex = 0;
+  video.onkeydown = e => {
+    if (e.key === "Enter" || e.keyCode === 13 || e.keyCode === 23) {
+      e.preventDefault();
+      if (video.paused) playBig(video); else video.pause();
+    }
+  };
   const hero = el("img", { className: "hero", src: poster }); // shown until we know video exists
   // Cheap HEAD probe: show the player only if the server can produce an MP4.
   fetch(videoUrl, { method: "HEAD" }).then(r => {
-    if (r.ok) { video.src = videoUrl; video.hidden = false; hero.hidden = true; }
+    if (r.ok) {
+      video.src = videoUrl; video.hidden = false; hero.hidden = true;
+      // On a TV the video is the point of the screen: put focus on it so the
+      // centre key works without hunting for it first.
+      if (IS_TV) video.focus();
+    }
   }).catch(() => {});
 
   const meta = el("div", { className: "meta" });
@@ -169,6 +183,19 @@ function openDetail(date, ev) {
   idBtn.onclick = () => identify(date, ev, species, idBtn);
 
   body.append(video, hero, meta, species, el("div", { className: "row" }, [idBtn]));
+}
+
+// On a television, playback belongs fullscreen rather than in a page-width box.
+// Fullscreen is requested before play() so the gesture still counts, and failure
+// is non-fatal: playback continues inline if the host will not grant it.
+function playBig(video) {
+  if (IS_TV) {
+    const req = video.requestFullscreen || video.webkitRequestFullscreen
+             || video.webkitEnterFullscreen;
+    if (req) { try { req.call(video); } catch (e) {} }
+  }
+  const p = video.play();
+  if (p && p.catch) p.catch(() => {});
 }
 
 // ---- species recognition (config-driven; contract filled once captured) ----

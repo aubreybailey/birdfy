@@ -9,6 +9,9 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -26,6 +29,9 @@ public class MainActivity extends Activity {
 
     static final String PREFS = "birdfy";
     private WebView web;
+    private View customView;                              // fullscreen video surface, when showing
+    private WebChromeClient.CustomViewCallback customViewCallback;
+    private FullscreenChrome chrome;
     private String pendingEvent; // event id to open, delivered from a notification tap
 
     @Override
@@ -40,7 +46,12 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        web.setWebChromeClient(new WebChromeClient());
+        // A bare WebChromeClient has no onShowCustomView, which makes
+        // requestFullscreen() a silent no-op: HTML5 video can never leave the
+        // page bounds. Hosting the custom view is what actually grants
+        // fullscreen playback.
+        chrome = new FullscreenChrome();
+        web.setWebChromeClient(chrome);
         web.addJavascriptInterface(new Bridge(), "Android");
         setContentView(web);
 
@@ -60,6 +71,49 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Hosts the view WebView hands over for fullscreen HTML5 video. Without
+     * this the page's requestFullscreen() resolves to nothing at all.
+     */
+    private class FullscreenChrome extends WebChromeClient {
+        @Override
+        public void onShowCustomView(View view, CustomViewCallback callback) {
+            if (customView != null) { callback.onCustomViewHidden(); return; }
+            customView = view;
+            customViewCallback = callback;
+            ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+            decor.addView(customView, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            web.setVisibility(View.GONE);
+            setSystemBarsHidden(true);
+            customView.requestFocus();
+        }
+
+        @Override
+        public void onHideCustomView() {
+            if (customView == null) return;
+            ((ViewGroup) getWindow().getDecorView()).removeView(customView);
+            customView = null;
+            web.setVisibility(View.VISIBLE);
+            setSystemBarsHidden(false);
+            if (customViewCallback != null) {
+                customViewCallback.onCustomViewHidden();
+                customViewCallback = null;
+            }
+            web.requestFocus();
+        }
+    }
+
+    private void setSystemBarsHidden(boolean hidden) {
+        View decor = getWindow().getDecorView();
+        decor.setSystemUiVisibility(hidden
+                ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                : View.SYSTEM_UI_FLAG_VISIBLE);
+    }
+
     /** True on Android TV, where there is no touchscreen and focus must be visible. */
     private boolean isTelevision() {
         try {
@@ -76,6 +130,11 @@ public class MainActivity extends Activity {
      */
     @Override
     public void onBackPressed() {
+        if (customView != null) {
+            // Back out of fullscreen first, or the app exits from under the video.
+            chrome.onHideCustomView();
+            return;
+        }
         if (web == null) { super.onBackPressed(); return; }
         web.evaluateJavascript("window.goBack ? window.goBack() : false", new ValueCallback<String>() {
             @Override public void onReceiveValue(String handled) {
